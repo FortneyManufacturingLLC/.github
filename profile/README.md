@@ -61,9 +61,9 @@ Read the full policy: **[Open Source, Community Stewardship & Intellectual Prope
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FortneyManufacturingLLC/branding/main/fortney-manufacturing/logos/current/fortneymfg-f-mark-white.svg">
-    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/FortneyManufacturingLLC/branding/main/fortney-manufacturing/logos/current/fortneymfg-f-mark-color.svg">
-    <img src="https://raw.githubusercontent.com/FortneyManufacturingLLC/branding/main/fortney-manufacturing/logos/current/fortneymfg-f-mark-color.svg" alt="Fortney Manufacturing" width="32">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FortneyManufacturingLLC/branding/main/fortney-manufacturing/logos/current/fortneymfg-wordmark-white.svg">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/FortneyManufacturingLLC/branding/main/fortney-manufacturing/logos/current/fortneymfg-wordmark-color.svg">
+    <img src="https://raw.githubusercontent.com/FortneyManufacturingLLC/branding/main/fortney-manufacturing/logos/current/fortneymfg-wordmark-color.svg" alt="FortneyMFG — Fortney Manufacturing LLC" width="280">
   </picture>
   <br>
   <sub>Fortney Manufacturing LLC · <a href="https://github.com/FortneyManufacturingLLC/governance">Open Source, Community Stewardship &amp; Intellectual Property Policy</a></sub>
