@@ -132,7 +132,7 @@ jobs:
             --prefix "${{ inputs.prefix }}"
             --width "${{ inputs.width }}"
             --height "${{ inputs.height }}"
-            --rotate "${{ inputs.rotate }}"
+            --rotate="${{ inputs.rotate }}"
             --zoom "${{ inputs.zoom }}"
             --pcb-prefix "${{ inputs.pcb-prefix }}"
           )
