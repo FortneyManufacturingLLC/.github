@@ -1,0 +1,163 @@
+name: PCB renders (reusable)
+
+# Organization-level reusable workflow for Fortney Manufacturing KiCad repos.
+#
+# Example caller (.github/workflows/render-images.yml in a board repo):
+#
+#   name: Render board images
+#   on:
+#     workflow_dispatch:
+#     push:
+#       branches: [main]
+#       paths: ['kicad/**', 'reports/*.step', '.github/scripts/**']
+#   permissions:
+#     contents: write          # required when inputs.commit is true
+#   jobs:
+#     images:
+#       uses: FortneyManufacturingLLC/.github/.github/workflows/pcb-renders.yml@main
+#       with:
+#         board: kicad/board.kicad_pcb
+#         images-dir: images
+#         prefix: 3d
+#         render-2d: true
+#         pcb-prefix: pcb
+#         commit: true
+#         extra-command: "python3 .github/scripts/render_extra.py"
+
+on:
+  workflow_call:
+    inputs:
+      board:
+        description: Path to the KiCad .kicad_pcb file (relative to the caller repo)
+        required: true
+        type: string
+      images-dir:
+        description: Output directory for rendered images
+        required: false
+        default: images
+        type: string
+      prefix:
+        description: Prefix for 3D images (<prefix>_top.png / <prefix>_bottom.png)
+        required: false
+        default: 3d
+        type: string
+      width:
+        description: Output image width in pixels
+        required: false
+        default: "2200"
+        type: string
+      height:
+        description: Output image height in pixels
+        required: false
+        default: "1400"
+        type: string
+      rotate:
+        description: kicad-cli pcb render rotation "X,Y,Z"
+        required: false
+        default: "-24,-14,18"
+        type: string
+      zoom:
+        description: kicad-cli pcb render zoom
+        required: false
+        default: "0.86"
+        type: string
+      render-2d:
+        description: Also render 2D copper/silkscreen/edge images
+        required: false
+        default: false
+        type: boolean
+      pcb-prefix:
+        description: Prefix for 2D images (<pcb-prefix>_top.png / _bottom.png)
+        required: false
+        default: pcb
+        type: string
+      extra-command:
+        description: Optional shell command run after the base renders (cwd = caller repo root)
+        required: false
+        default: ""
+        type: string
+      commit:
+        description: Commit changed images back to the caller repo
+        required: false
+        default: false
+        type: boolean
+      commit-message:
+        description: Commit message used when commit is true
+        required: false
+        default: "Update generated board images"
+        type: string
+      artifact-name:
+        description: Name of the uploaded artifact
+        required: false
+        default: pcb-rendered-images
+        type: string
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout caller repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Checkout org render helpers
+        uses: actions/checkout@v4
+        with:
+          repository: FortneyManufacturingLLC/.github
+          ref: main
+          path: .fortney-workflows
+          sparse-checkout: scripts
+
+      - name: Install KiCad 9 and Python dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y software-properties-common python3-pip xvfb libgl1-mesa-dri libegl1 libglx-mesa0
+          sudo add-apt-repository -y ppa:kicad/kicad-9.0-releases
+          sudo apt-get update
+          sudo apt-get install -y kicad
+          kicad-cli version
+          python3 -m pip install --break-system-packages pymupdf pillow
+
+      - name: Render board images
+        env:
+          EXTRA_COMMAND: ${{ inputs.extra-command }}
+        run: |
+          set -euo pipefail
+          export LIBGL_ALWAYS_SOFTWARE=1
+          args=(
+            --board "${{ inputs.board }}"
+            --images-dir "${{ inputs.images-dir }}"
+            --prefix "${{ inputs.prefix }}"
+            --width "${{ inputs.width }}"
+            --height "${{ inputs.height }}"
+            --rotate "${{ inputs.rotate }}"
+            --zoom "${{ inputs.zoom }}"
+            --pcb-prefix "${{ inputs.pcb-prefix }}"
+          )
+          if [ "${{ inputs.render-2d }}" = "true" ]; then
+            args+=(--render-2d)
+          fi
+          xvfb-run -a python3 .fortney-workflows/scripts/render_kicad_images.py "${args[@]}"
+
+      - name: Upload rendered images
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact-name }}
+          path: ${{ inputs.images-dir }}
+          if-no-files-found: error
+
+      - name: Commit updated images
+        if: ${{ inputs.commit }}
+        run: |
+          set -euo pipefail
+          git config user.name "fortneymfg-bot"
+          git config user.email "fortneymfg-bot@users.noreply.github.com"
+          git add "${{ inputs.images-dir }}"
+          if git diff --cached --quiet; then
+            echo "No generated image changes to commit."
+          else
+            git commit -m "${{ inputs.commit-message }}"
+            git push
+          fi
